@@ -4882,14 +4882,6 @@ HSPLcom/metrolist/shared/ui/screens/AboutArtistContentKt$AboutArtistContent$3$1;
 HSPLcom/metrolist/shared/ui/screens/AboutArtistContentKt$AboutArtistContent$4$details$3$1$1$1$1$1;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 HSPLcom/metrolist/shared/ui/screens/AboutArtistContentKt$AboutArtistContent$closePhoto$1;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
 HPLcom/metrolist/shared/ui/screens/AboutArtistContentKt$AboutArtistContent_WH_ejsw$lambda$31$details$14$0$0$0$$inlined$items$default$3;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-SPLcom/metrolist/shared/ui/screens/AboutAvatarShape;-><clinit>()V
-HPLcom/metrolist/shared/ui/screens/AboutContentKt;->AuthorInfoSheet$lambda$0$0$0$1$0$0(Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Lkotlin/Unit;
-HPLcom/metrolist/shared/ui/screens/AboutContentKt;->AuthorInfoSheet$lambda$0$0$0$2$0$0(Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Lkotlin/Unit;
-HPLcom/metrolist/shared/ui/screens/AboutContentKt;->AuthorInfoSheet$lambda$0$0$0$3$0$0(Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Lkotlin/Unit;
-SPLcom/metrolist/shared/ui/screens/AboutContributor;-><init>(Ljava/lang/String;Lcom/metrolist/shared/ui/screens/AboutContributorRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/metrolist/shared/ui/screens/AboutAvatarShape;Ljava/lang/String;I)V
-SPLcom/metrolist/shared/ui/screens/AboutContributorRole;-><clinit>()V
-SPLcom/metrolist/shared/ui/screens/AboutContributors;-><clinit>()V
-HSPLcom/metrolist/shared/ui/screens/AboutContributors$special$$inlined$sortedBy$1;->compare(Ljava/lang/Object;Ljava/lang/Object;)I
 HPLcom/metrolist/shared/ui/screens/AboutScreenKt;->ArtistSectionContent(Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZZIZZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/internal/ComposableLambdaImpl;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/internal/ComposableLambdaImpl;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZLandroidx/compose/runtime/GapComposer;I)V
 HSPLcom/metrolist/shared/ui/screens/AboutScreenKt;->DefaultHomeShelf(Lcom/metrolist/shared/ui/screens/HomeShelf;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/State;Landroidx/compose/runtime/MutableState;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ZZZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/GapComposer;I)V
 HSPLcom/metrolist/shared/ui/screens/AboutScreenKt;->build-d8LSEHM(Lcom/metrolist/shared/viewmodels/HomeViewModel$HomeUiState;Lcom/metrolist/shared/ui/screens/HomeContentText;Z)Ljava/util/ArrayList;
@@ -4979,7 +4971,6 @@ SPLcom/metrolist/shared/ui/screens/ComposableSingletons$PodcastContentKt;-><clin
 SPLcom/metrolist/shared/ui/screens/ComposableSingletons$SearchContentKt;-><clinit>()V
 SPLcom/metrolist/shared/ui/screens/ComposableSingletons$SearchScreenKt;-><clinit>()V
 SPLcom/metrolist/shared/ui/screens/ComposableSingletons$StatisticsScreenKt;-><clinit>()V
-SPLcom/metrolist/shared/ui/screens/ComposableSingletons$SupportPromptKt;-><clinit>()V
 HSPLcom/metrolist/shared/ui/screens/HistoryContentKt;->BulkDeleteHistoryDialog$lambda$3$0$0(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/MutableState;)Lkotlin/Unit;
 HSPLcom/metrolist/shared/ui/screens/HistoryContentKt;->DeleteHistoryDialog$lambda$3$0$0(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/MutableState;)Lkotlin/Unit;
 HSPLcom/metrolist/shared/ui/screens/HistoryContentKt;->HistoryContent_8cxjbxM$lambda$26$0(Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/MutableState;)Lkotlin/Unit;
@@ -5108,11 +5099,6 @@ HPLcom/metrolist/shared/ui/screens/StatisticsScreenKt$SummaryGrid$1$1;-><init>(L
 HPLcom/metrolist/shared/ui/screens/StatisticsScreenKt$SummaryGrid$1$1;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
 HPLcom/metrolist/shared/ui/screens/StatisticsScreenKt$SummaryGrid$1$1;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 HPLcom/metrolist/shared/ui/screens/StatisticsScreenKt$SummaryGrid$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
-SPLcom/metrolist/shared/ui/screens/SupportPromptKt;-><clinit>()V
-HSPLcom/metrolist/shared/ui/screens/SupportPromptKt;->SupportPrompt(ILandroidx/compose/runtime/GapComposer;)V
-HSPLcom/metrolist/shared/ui/screens/SupportPromptKt;->SupportPrompt(Landroidx/compose/runtime/Composer;I)V
-HSPLcom/metrolist/shared/ui/screens/SupportPromptKt$SupportPrompt$1$1$1;-><init>(Landroidx/compose/runtime/MutableState;)V
-HSPLcom/metrolist/shared/ui/screens/SupportPromptKt$SupportPrompt$1$1$1;->invoke()Ljava/lang/Object;
 HSPLcom/metrolist/shared/ui/settings/AiLyricsConnectionTestSettingKt$rememberAiLyricsConnectionTestState$lambda$2$0$$inlined$onDispose$1;->dispose()V
 HPLcom/metrolist/shared/ui/settings/AiTranslationSettingsKt;->AiModelPicker$lambda$15$0$1$0$2$0$0(Lkotlin/jvm/functions/Function1;Ljava/lang/String;)Lkotlin/Unit;
 HSPLcom/metrolist/shared/ui/settings/AiTranslationSettingsKt$AiModelDetails$speed$2$1;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
@@ -11439,10 +11425,6 @@ Lcom/metrolist/shared/ui/navigation/TransitionInputKt$blockInput$3;
 Lcom/metrolist/shared/ui/playback/PlaybackControllerKt;
 Lcom/metrolist/shared/ui/playback/PlaybackKeyFocusKt;
 Lcom/metrolist/shared/ui/playback/PlaybackUiState;
-Lcom/metrolist/shared/ui/screens/AboutAvatarShape;
-Lcom/metrolist/shared/ui/screens/AboutContributor;
-Lcom/metrolist/shared/ui/screens/AboutContributorRole;
-Lcom/metrolist/shared/ui/screens/AboutContributors;
 Lcom/metrolist/shared/ui/screens/AboutScreenKt;
 Lcom/metrolist/shared/ui/screens/AboutScreenKt$AboutScreen$5$1$1$1;
 Lcom/metrolist/shared/ui/screens/ArtistPhotoViewerKt$ViewerPhoto$2$1;
@@ -11455,8 +11437,6 @@ Lcom/metrolist/shared/ui/screens/HomeShelfStyle;
 Lcom/metrolist/shared/ui/screens/SearchScreenKt$SearchBar$5$2$1$3$1;
 Lcom/metrolist/shared/ui/screens/StatisticsPeriod;
 Lcom/metrolist/shared/ui/screens/StatisticsScreenKt$SummaryGrid$1$1;
-Lcom/metrolist/shared/ui/screens/SupportPromptKt;
-Lcom/metrolist/shared/ui/screens/SupportPromptKt$SupportPrompt$1$1$1;
 Lcom/metrolist/shared/ui/settings/SettingsChoice;
 Lcom/metrolist/shared/ui/settings/SettingsItemRegistration;
 Lcom/metrolist/shared/ui/settings/SettingsPageId;
