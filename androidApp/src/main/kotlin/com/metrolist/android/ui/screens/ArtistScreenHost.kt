@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.playback.LocalPlayerConnection
+import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.SwipeGestureHandler
 import com.metrolist.android.ui.components.AnimatedCoverVideo
 import com.metrolist.android.ui.components.handleItemClick
+import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.AlbumMenu
 import com.metrolist.android.ui.menu.ArtistMenu
 import com.metrolist.android.ui.menu.PlaylistMenu
@@ -38,6 +40,7 @@ import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.android.viewmodels.ArtistViewModel
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error_occurred
+import com.metrolist.shared.generated.resources.queued_songs
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.share_album
 import com.metrolist.shared.generated.resources.share_artist
@@ -61,8 +64,10 @@ import com.metrolist.shared.ui.screens.ArtistScreen
 import com.metrolist.shared.utils.ShareUrls
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 
 @Composable
@@ -150,6 +155,39 @@ fun ArtistScreenHost(
             } else {
                 playerConnection?.playQueue(songs, 0, artist.title, shuffleModeEnabled = false, songsOnly = true)
             }
+        }
+    }
+
+    val downloadManager: SongDownloadManager = koinInject()
+    val requireDownloadNotifications = rememberDownloadPermissionGate()
+
+    fun downloadSongs(songs: List<SongItem>) {
+        if (songs.isEmpty()) return
+        requireDownloadNotifications {
+            scope.launch {
+                val queued = downloadManager.downloadAll(songs)
+                val total = songs.distinctBy { it.id }.size
+                Toast
+                    .makeText(
+                        context,
+                        getPluralString(Res.plurals.queued_songs, total, queued, total),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+            }
+        }
+    }
+
+    fun downloadArtistSongs() {
+        val artist = menuArtist
+        scope.launch {
+            val songs =
+                GlobalYouTubeRepository.instance.getArtistSongs(
+                    artist.id,
+                    ArtistPageResult(sections, sectionBrowseIds).takeIf { info != null },
+                ) {
+                    Toast.makeText(context, playbackErrorText, Toast.LENGTH_SHORT).show()
+                }
+            downloadSongs(songs)
         }
     }
 
@@ -258,6 +296,8 @@ fun ArtistScreenHost(
         onMenuClick = { showArtistMenu = true },
         onPlayAllClick = { playArtistSongs(false) },
         onShuffleClick = { playArtistSongs(true) },
+        onDownloadAllClick = ::downloadArtistSongs,
+        onDownloadSongsClick = ::downloadSongs,
         onMixClick = {
             displayArtist?.let { artist ->
                 scope.launch {
