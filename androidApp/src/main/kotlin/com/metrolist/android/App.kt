@@ -413,7 +413,8 @@ class App :
     }
 
     fun completeOnboarding(sendCrashReports: Boolean) {
-        if (isCrashReportingAvailable()) Settings.shared.sentryEnabled = sendCrashReports
+        // VYRO keeps crash diagnostics on-device and never opts into remote reporting.
+        Settings.shared.sentryEnabled = false
         onboardingManager.complete()
         setPlaybackServicesEnabled(true)
         SentryManager.initialize(this)
