@@ -5182,6 +5182,7 @@
     <string name="small">Small</string>
     <string name="big">Big</string>
     <string name="artist_play_all">Play all</string>
+    <string name="artist_download_all">Download all</string>
 
     <!-- Music Recognition screen -->
     <!-- Translators: Imperative action label for tap to recognize in the music recognition. -->
