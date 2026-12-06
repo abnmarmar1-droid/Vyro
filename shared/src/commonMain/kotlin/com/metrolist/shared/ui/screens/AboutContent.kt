@@ -56,8 +56,6 @@ import com.metrolist.shared.generated.resources.credits_wearos_designer
 import com.metrolist.shared.generated.resources.credits_windows_developer
 import com.metrolist.shared.generated.resources.discord_rpc_title
 import com.metrolist.shared.generated.resources.open_github_profile
-import com.metrolist.shared.generated.resources.open_website
-import com.metrolist.shared.generated.resources.sponsor_developer
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerMenuPrimaryActions
@@ -121,8 +119,6 @@ data class AboutContributor(
     val name: String,
     val role: AboutContributorRole,
     val githubHandle: String? = null,
-    val websiteUrl: String? = null,
-    val sponsorUrl: String? = null,
     val avatarShape: AboutAvatarShape,
     val customAvatarUrl: String? = null,
     val favoriteSongVideoId: String? = null,
@@ -140,7 +136,6 @@ object AboutContributors {
             name = "Mo Agamy",
             role = AboutContributorRole.CREATOR,
             githubHandle = "mostafaalagamy",
-            sponsorUrl = "https://buymeacoffee.com/mostafaalagamy",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
             favoriteSongVideoId = "Mh2JWGWvy_Y",
         )
@@ -151,23 +146,18 @@ object AboutContributors {
                 name = "Nyx",
                 role = AboutContributorRole.ANDROID_LEAD,
                 githubHandle = "nyxiereal",
-                websiteUrl = "https://nyx.meowery.eu",
-                sponsorUrl = "https://github.com/sponsors/nyxiereal",
                 avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
             ),
             AboutContributor(
                 name = "Lamp",
                 role = AboutContributorRole.DESKTOP_LEAD,
                 githubHandle = "l6t9",
-                websiteUrl = "https://lampu.dev",
-                sponsorUrl = "https://github.com/sponsors/l6t9",
                 avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
             ),
             AboutContributor(
                 name = "Adriel O'Connel",
                 role = AboutContributorRole.MULTIPLATFORM_DEVELOPMENT,
                 githubHandle = "adrielGGmotion",
-                sponsorUrl = "https://github.com/sponsors/adrielGGmotion",
                 avatarShape = AboutAvatarShape.COOKIE_4_SIDED,
                 favoriteSongVideoId = "m2zUrruKjDQ",
             ),
@@ -185,14 +175,12 @@ object AboutContributors {
                 name = "Ibra Al Tabian",
                 role = AboutContributorRole.LYRICS_UI_SERVICES,
                 githubHandle = "ibratabian17",
-                sponsorUrl = "https://ko-fi.com/ibratabian17",
                 avatarShape = AboutAvatarShape.SUNNY,
             ),
             AboutContributor(
                 name = "Ismail Tiryaki",
                 role = AboutContributorRole.MULTIPLATFORM_DEVELOPMENT,
                 githubHandle = "isotjs",
-                websiteUrl = "https://ismailtiryaki.dev",
                 avatarShape = AboutAvatarShape.GEM,
                 favoriteSongVideoId = "NdAYM9Voudg",
             ),
@@ -200,22 +188,18 @@ object AboutContributors {
                 name = "Alessio Attilio",
                 role = AboutContributorRole.MULTIPLATFORM_DEVELOPMENT,
                 githubHandle = "kairosci",
-                websiteUrl = "https://kairosci.vercel.app",
-                sponsorUrl = "https://github.com/sponsors/kairosci",
                 avatarShape = AboutAvatarShape.COOKIE_6_SIDED,
             ),
             AboutContributor(
                 name = "Applxcake",
                 role = AboutContributorRole.MACOS_DEVELOPMENT,
                 githubHandle = "applxcake",
-                sponsorUrl = "https://github.com/sponsors/applxcake",
                 avatarShape = AboutAvatarShape.PUFFY_DIAMOND,
             ),
             AboutContributor(
                 name = "AlexxBytes",
                 role = AboutContributorRole.DESKTOP_DEVELOPMENT,
                 githubHandle = "alexxbytes",
-                sponsorUrl = "https://github.com/sponsors/alexxbytes",
                 avatarShape = AboutAvatarShape.COOKIE_4_SIDED,
             ),
             AboutContributor(
@@ -388,36 +372,6 @@ fun AuthorInfoSheet(
                     }
                 }
 
-                contributor.websiteUrl?.let { url ->
-                    Surface(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenUrl(url) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = colorScheme.tertiaryContainer,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                imageVector = MetrolistIcons.Outlined.Language,
-                                contentDescription = null,
-                                tint = colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = sharedStringResource(Res.string.open_website),
-                                color = colorScheme.onTertiaryContainer,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
-
                 contributor.githubUrl?.let { url ->
                     Surface(
                         modifier =
@@ -448,37 +402,7 @@ fun AuthorInfoSheet(
                     }
                 }
 
-                contributor.sponsorUrl?.let { url ->
-                    Surface(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenUrl(url) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = colorScheme.secondaryContainer,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            if (url.contains("buymeacoffee.com", ignoreCase = true)) {
-                                Icon(
-                                    imageVector = MetrolistIconsBrand.BuyMeACoffee,
-                                    contentDescription = null,
-                                    tint = colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
-                            Text(
-                                text = sharedStringResource(Res.string.sponsor_developer),
-                                color = colorScheme.onSecondaryContainer,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
+
             }
         }
     }
