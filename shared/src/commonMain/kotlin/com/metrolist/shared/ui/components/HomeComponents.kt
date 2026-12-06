@@ -83,6 +83,8 @@ fun SectionTitle(
     onClick: (() -> Unit)? = null,
     onPlayAllClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)? = null,
+    downloadLabel: String? = null,
+    onDownloadClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
     val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
@@ -139,6 +141,15 @@ fun SectionTitle(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (onDownloadClick != null) {
+            SectionActionButton(
+                icon = MetrolistIcons.Outlined.Download,
+                contentDescription = downloadLabel,
+                onClick = onDownloadClick,
+                isWide = isWide,
             )
         }
 
