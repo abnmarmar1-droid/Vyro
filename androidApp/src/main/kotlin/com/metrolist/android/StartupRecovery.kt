@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal class StartupRecovery(
     pendingReportId: String?,
-    private val save: (Throwable) -> String,
+    private val save: (Throwable) -> String?,
 ) {
     private val pending = MutableStateFlow(pendingReportId)
     val report = pending.asStateFlow()
@@ -14,7 +14,10 @@ internal class StartupRecovery(
 
     @Synchronized
     fun capture(error: Throwable) {
-        if (!isRecovering) pending.value = save(error)
+        if (isRecovering) return
+        // If the report could not be written there is nothing to show; let the error reach the system handler
+        // instead of silently continuing in a broken state.
+        pending.value = save(error) ?: throw error
     }
 
     fun run(block: () -> Unit) {

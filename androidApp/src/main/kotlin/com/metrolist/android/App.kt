@@ -148,6 +148,7 @@ class App :
         val process = currentProcessName()
         if (process != "${base.packageName}:crash") CrashHandler.install(base)
         if (process == "${base.packageName}:crash") {
+            CrashHandler.installCrashScreenGuard(base)
             super.attachBaseContext(base)
             return
         }
@@ -413,8 +414,7 @@ class App :
     }
 
     fun completeOnboarding(sendCrashReports: Boolean) {
-        // VYRO keeps crash diagnostics on-device and never opts into remote reporting.
-        Settings.shared.sentryEnabled = false
+        if (isCrashReportingAvailable()) Settings.shared.sentryEnabled = sendCrashReports
         onboardingManager.complete()
         setPlaybackServicesEnabled(true)
         SentryManager.initialize(this)
