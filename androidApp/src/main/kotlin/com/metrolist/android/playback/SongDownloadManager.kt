@@ -22,10 +22,14 @@ import com.metrolist.android.R
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.sabr.SabrProtocolException
+import com.metrolist.shared.api.PlaylistSongAlreadyPresentException
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.PlaylistEntity
+import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.IncompleteAudioDownloadException
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
+import com.metrolist.shared.playlist.addSongToStoredPlaylist
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.storage.DownloadedPlaylists
@@ -319,6 +323,7 @@ class SongDownloadManager(
                     }
                     showAggregateNotification(force = true)
                 }
+                if (!task.control.isCancelled) addToArtistPlaylist(song)
             } catch (e: Exception) {
                 // A cancelled resolver flight must not cancel the queue worker while its own job is still active.
                 currentCoroutineContext().ensureActive()
@@ -420,6 +425,30 @@ class SongDownloadManager(
                 merged.count { it != previous[it.song.id] }
             }
         return added
+    }
+
+    /**
+     * Keeps one local playlist per artist so every finished download lands in the folder named after its first artist.
+     * A failure here must not turn a finished download into a failed one, so it is only logged.
+     */
+    private suspend fun addToArtistPlaylist(song: SongItem) {
+        val artist = song.artists.firstOrNull { it.name.isNotBlank() } ?: return
+        val playlistId = artistDownloadPlaylistId(artist)
+        try {
+            val dao = database.dao()
+            if (dao.findPlaylistEntity(playlistId) == null) {
+                dao.insert(PlaylistEntity(id = playlistId, name = artist.name.trim(), isLocal = true, thumbnailUrl = song.thumbnail))
+            }
+            val error = addSongToStoredPlaylist(database, GlobalYouTubeRepository.instance, playlistId, song).exceptionOrNull()
+            if (error is CancellationException) throw error
+            if (error != null && error !is PlaylistSongAlreadyPresentException) {
+                Timber.tag(TAG).w(error, "artist playlist add failed songId=%s", song.id)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "artist playlist create failed songId=%s", song.id)
+        }
     }
 
     private fun publishProgress(task: DownloadTask) {
@@ -646,6 +675,10 @@ class SongDownloadManager(
     }
 }
 
+/** Stable id so the same artist always maps to the same playlist, by channel id when known and by name otherwise. */
+internal fun artistDownloadPlaylistId(artist: ArtistTiny): String =
+    "LPA_" + (artist.id?.takeIf { it.isNotBlank() } ?: artist.name.trim().lowercase())
+
 internal fun ContentHints.forAudioDownload(preferSabr: Boolean = false): ContentHints =
     copy(wantVideo = false, playbackClientOverrideId = null, sabrFirst = preferSabr)
         .withStreamCapabilities(allowHls = false, allowSabr = true, allowBoundedRange = true)
@@ -840,6 +873,22 @@ internal fun downloadCompletionSummary(queue: List<DownloadRequest>): Pair<Int, 
     if (!requests.map { it.state }.isTerminalBatch()) return null
     val completed = requests.count { it.state == DownloadQueueState.COMPLETED }
     return completed to (requests.size - completed)
+}
+
+/** Overall progress of the active batch in percent, or null when nothing is queued or running. */
+internal fun downloadProgressPercent(queue: List<DownloadRequest>): Int? {
+    if (queue.none { it.state.isRunnable }) return null
+    val batch = queue.filter { it.state.isRunnable || it.state == DownloadQueueState.COMPLETED }
+    val done =
+        batch.sumOf { request ->
+            when {
+                request.state == DownloadQueueState.COMPLETED -> 1.0
+                request.state == DownloadQueueState.RUNNING && (request.totalBytes ?: 0L) > 0L ->
+                    (request.downloadedBytes.toDouble() / request.totalBytes!!).coerceIn(0.0, 1.0)
+                else -> 0.0
+            }
+        }
+    return (done * 100 / batch.size).toInt().coerceIn(0, 99)
 }
 
 internal enum class DownloadFailureCode { STORAGE_FULL, STORAGE_ACCESS, NETWORK, INCOMPLETE, OTHER }
