@@ -410,6 +410,7 @@ internal fun MobileSongCollectionScreen(
     onSwipeFeedback: (String) -> Unit,
     modifier: Modifier = Modifier,
     bottomContentPadding: Dp = 0.dp,
+    showBackButton: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     var showAddSong by remember(localPlaylistId) { mutableStateOf(false) }
@@ -1019,7 +1020,7 @@ internal fun MobileSongCollectionScreen(
                     } else {
                         null
                     },
-                onBackClick = onBack,
+                onBackClick = onBack.takeIf { showBackButton },
                 fallbackIcon = fallbackIcon,
                 cover = if (localPlaylistId == null && customCover == null) libraryCover(type) else null,
                 currentSongId = playbackState.currentSongId,

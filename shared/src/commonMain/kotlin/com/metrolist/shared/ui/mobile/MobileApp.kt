@@ -136,6 +136,7 @@ import com.metrolist.shared.generated.resources.continue_playback_title
 import com.metrolist.shared.generated.resources.device_language
 import com.metrolist.shared.generated.resources.devtools_title
 import com.metrolist.shared.generated.resources.downloaded
+import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.error_unknown
@@ -252,7 +253,6 @@ import com.metrolist.shared.ui.player.collectWhilePlayerActive
 import com.metrolist.shared.ui.screens.AboutScreen
 import com.metrolist.shared.ui.screens.HomeContent
 import com.metrolist.shared.ui.screens.SearchScreen
-import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.screens.homeContentText
 import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.searchScreenText
@@ -418,32 +418,53 @@ fun MobileApp(
     val inListenTogetherRoom by listenTogetherManager.isInRoom.collectAsState()
     val isListenTogetherGuest = inListenTogetherRoom && listenTogetherRole == ListenTogetherRoomRole.GUEST
     val homeListState = rememberLazyListState()
-    val visibleTabRoutes =
-        buildList {
-            if (Settings.shared.showBottomNavHome) add(MobileRoute.Home)
-            if (Settings.shared.showBottomNavSearch) add(MobileRoute.Search)
-            if (Settings.shared.showBottomNavLibrary) add(MobileRoute.Library)
-            if (isEmpty()) add(MobileRoute.EasterEgg)
-        }
-    val defaultTab =
-        when (defaultOpenTabRoot(Settings.shared.defaultOpenTab)) {
-            "SEARCH" -> MobileRoute.Search
-            "LIBRARY" -> MobileRoute.Library
-            else -> MobileRoute.Home
-        }.takeIf { it in visibleTabRoutes } ?: visibleTabRoutes.first()
-    var selectedTab by remember { mutableStateOf(defaultTab) }
+    val downloadsTabLabel = stringResource(Res.string.downloads)
     val downloadsTitle = stringResource(Res.string.downloaded)
+    val downloadsRoute = remember(downloadsTitle) { MobileRoute.SongCollection("downloaded", downloadsTitle) }
+    // VYRO keeps the four primary destinations visible: Home, Search, Library and Downloads.
+    val visibleTabRoutes =
+        listOf(
+            MobileRoute.Home,
+            MobileRoute.Search,
+            MobileRoute.Library,
+            downloadsRoute,
+        )
+    val defaultTab =
+        if (Settings.shared.defaultOpenTab == "DOWNLOADS") {
+            downloadsRoute
+        } else {
+            when (defaultOpenTabRoot(Settings.shared.defaultOpenTab)) {
+                "SEARCH" -> MobileRoute.Search
+                "LIBRARY" -> MobileRoute.Library
+                else -> MobileRoute.Home
+            }
+        }
+    var selectedTab by remember { mutableStateOf(defaultTab) }
     val routeStack =
         remember {
             mutableStateListOf<MobileRouteEntry>().apply {
                 if (initialSettingsPage != null) {
                     add(MobileRouteEntry(MobileRoute.Settings(initialPage = initialSettingsPage)))
-                } else if (Settings.shared.defaultOpenTab == "DOWNLOADS" && MobileRoute.Library in visibleTabRoutes) {
-                    add(MobileRouteEntry(MobileRoute.SongCollection("downloaded", downloadsTitle)))
                 }
             }
         }
     val containers = remember { NavigationContainerState() }
+    var navigationVisibleByScroll by remember { mutableStateOf(true) }
+    val navigationScrollConnection =
+        remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (source == NestedScrollSource.UserInput) {
+                        when {
+                            available.y < -1f -> navigationVisibleByScroll = false
+                            available.y > 1f -> navigationVisibleByScroll = true
+                        }
+                    }
+                    return Offset.Zero
+                }
+            }
+        }
+    LaunchedEffect(selectedTab, routeStack.isEmpty()) { navigationVisibleByScroll = true }
     val currentRoute = routeStack.lastOrNull()?.route ?: selectedTab
     val detailSession by GlobalYouTube.innerTube.sessionFlow.collectAsState()
     val detailStates = remember(scope, detailSession) { MobileDetailStateStore(scope) }
@@ -786,16 +807,16 @@ fun MobileApp(
                 MetrolistIcons.Filled.LibraryMusic,
             ),
             AdaptiveNavigationItem<MobileRoute>(
-                MobileRoute.EasterEgg,
-                stringResource(Res.string.mysterious_fourth_tab),
-                MetrolistIcons.Filled.QuestionMark,
-                MetrolistIcons.Filled.QuestionMark,
+                downloadsRoute,
+                downloadsTabLabel,
+                MetrolistIcons.Outlined.Download,
+                MetrolistIcons.Filled.Download,
             ),
-        ).filter { it.key in visibleTabRoutes }
+        )
 
     var miniPlayerBounds by remember { mutableStateOf<Rect?>(null) }
     var floatingNavBarHeight by remember { mutableStateOf(0.dp) }
-    val useFloatingNavBar = Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
+    val useFloatingNavBar = adaptiveLayout.navigationSuiteType.isNavigationBar
     val floatingContentInset = if (useFloatingNavBar && routeStack.isEmpty()) floatingNavBarHeight else 0.dp
     val miniPlayerHeight =
         when (Settings.shared.miniPlayerType) {
@@ -834,16 +855,16 @@ fun MobileApp(
                     (
                         selectedTab == MobileRoute.Home ||
                             selectedTab == MobileRoute.Library ||
-                            selectedTab == MobileRoute.EasterEgg
+                            ((selectedTab as? MobileRoute.SongCollection)?.type == "downloaded")
                     )
             AdaptiveNavigationScaffold(
                 layout = adaptiveLayout,
                 items = navigationItems,
                 selectedKey = selectedTab,
                 onSelect = ::selectTab,
-                navigationVisible = routeStack.isEmpty(),
+                navigationVisible = routeStack.isEmpty() && navigationVisibleByScroll,
                 floatingNavigation = useFloatingNavBar,
-                floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
+                floatingSeparateKey = null,
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
                 navigationSuiteType = adaptiveLayout.navigationSuiteType,
                 navigationItemVerticalArrangement = Arrangement.Center,
@@ -864,7 +885,10 @@ fun MobileApp(
                         }
                     },
                     // The floating bar already reserves the bottom system inset.
-                    modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
+                    modifier =
+                        Modifier
+                            .consumeWindowInsets(PaddingValues(bottom = floatingContentInset))
+                            .nestedScroll(navigationScrollConnection),
                     containerColor = MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
@@ -879,6 +903,10 @@ fun MobileApp(
 
                                                 MobileRoute.Library -> {
                                                     stringResource(Res.string.filter_library)
+                                                }
+
+                                                is MobileRoute.SongCollection -> {
+                                                    if ((selectedTab as? MobileRoute.SongCollection)?.type == "downloaded") downloadsTabLabel else ""
                                                 }
 
                                                 MobileRoute.EasterEgg -> {
@@ -1723,6 +1751,7 @@ fun MobileApp(
                                     type = route.type,
                                     title = route.title,
                                     localPlaylistId = route.localPlaylistId,
+                                    showBackButton = !(routeStack.isEmpty() && route.type == "downloaded" && route == selectedTab),
                                     database = database,
                                     playbackController = playbackController,
                                     onBack = ::back,
@@ -1994,7 +2023,6 @@ fun MobileApp(
                 )
             }
 
-            SupportPrompt()
 
             PopupVisibility(visible = showContinuePlaybackPrompt) {
                 AlertDialog(
