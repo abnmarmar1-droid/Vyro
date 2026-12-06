@@ -40,6 +40,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -109,6 +111,7 @@ class AdaptiveNavigationItem<T>(
     val icon: ImageVector,
     val selectedIcon: ImageVector = icon,
     val visible: Boolean = true,
+    val badge: String? = null,
 )
 
 enum class AdaptiveFormFactor {
@@ -333,10 +336,12 @@ fun <T> AdaptiveNavigationScaffold(
                         },
                         contentKey = { it },
                     ) { isSelected ->
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.icon,
-                            contentDescription = null,
-                        )
+                        NavigationBadge(item.badge) {
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                contentDescription = null,
+                            )
+                        }
                     }
                 },
                 label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
@@ -602,10 +607,12 @@ private fun <T> DesktopWideNavigationRail(
                                             },
                                             contentKey = { it },
                                         ) { isSelected ->
-                                            Icon(
-                                                imageVector = if (isSelected) item.selectedIcon else item.icon,
-                                                contentDescription = null,
-                                            )
+                                            NavigationBadge(item.badge) {
+                                                Icon(
+                                                    imageVector = if (isSelected) item.selectedIcon else item.icon,
+                                                    contentDescription = null,
+                                                )
+                                            }
                                         }
                                     }
                                     if (isSidebarExpanded) {
@@ -733,10 +740,12 @@ private fun <T> SlimNavigationBarContent(
                 selected = selected,
                 onClick = { onSelect(item.key) },
                 icon = {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
-                    )
+                    NavigationBadge(item.badge) {
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon else item.icon,
+                            contentDescription = item.label,
+                        )
+                    }
                 },
                 label = null,
                 iconPosition =
@@ -821,5 +830,17 @@ private fun <T> EditingSidebarNavItem(
                     .size(24.dp)
                     .padding(start = if (expanded) 4.dp else 0.dp),
         )
+    }
+}
+
+@Composable
+internal fun NavigationBadge(
+    badge: String?,
+    content: @Composable () -> Unit,
+) {
+    if (badge == null) {
+        content()
+    } else {
+        BadgedBox(badge = { Badge { Text(badge) } }) { content() }
     }
 }

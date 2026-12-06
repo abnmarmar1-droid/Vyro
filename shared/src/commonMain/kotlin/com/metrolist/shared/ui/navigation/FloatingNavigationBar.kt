@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -218,5 +219,9 @@ private fun <T> FloatingNavigationItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        item.badge?.let { badge ->
+            Spacer(Modifier.width(6.dp))
+            Badge { Text(badge) }
+        }
     }
 }
