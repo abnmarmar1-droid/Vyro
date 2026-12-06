@@ -124,6 +124,7 @@ import com.metrolist.shared.generated.resources.about
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_type
 import com.metrolist.shared.generated.resources.artist_actions
+import com.metrolist.shared.generated.resources.artist_download_all
 import com.metrolist.shared.generated.resources.artist_latest_release
 import com.metrolist.shared.generated.resources.artist_play_all
 import com.metrolist.shared.generated.resources.artist_refresh
@@ -240,6 +241,8 @@ fun ArtistScreen(
     onLikeSong: ((SongItem) -> Unit)? = null,
     onBackClick: (() -> Unit)?,
     onMenuClick: (() -> Unit)? = null,
+    onDownloadAllClick: (() -> Unit)? = null,
+    onDownloadSongsClick: ((List<SongItem>) -> Unit)? = null,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onMixClick: () -> Unit,
@@ -295,6 +298,8 @@ fun ArtistScreen(
                 onLikeSong = onLikeSong,
                 onBackClick = onBackClick,
                 onMenuClick = onMenuClick,
+                onDownloadAllClick = onDownloadAllClick,
+                onDownloadSongsClick = onDownloadSongsClick,
                 onPlayAllClick = onPlayAllClick,
                 onShuffleClick = onShuffleClick,
                 onMixClick = onMixClick,
@@ -428,6 +433,8 @@ private fun ArtistScreenContent(
     onLikeSong: ((SongItem) -> Unit)? = null,
     onBackClick: (() -> Unit)?,
     onMenuClick: (() -> Unit)?,
+    onDownloadAllClick: (() -> Unit)? = null,
+    onDownloadSongsClick: ((List<SongItem>) -> Unit)? = null,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onMixClick: () -> Unit,
@@ -542,6 +549,7 @@ private fun ArtistScreenContent(
                     subscribeSuccessCount = subscribeSuccessCount,
                     showSubscribe = showSubscribe,
                     onMenuClick = onMenuClick,
+                    onDownloadAllClick = onDownloadAllClick,
                     onTitleBottom = { titleBottom.floatValue = it },
                     onPlayAllClick = onPlayAllClick,
                     onShuffleClick = onShuffleClick,
@@ -575,6 +583,7 @@ private fun ArtistScreenContent(
                     onItemLongClick = onItemLongClick,
                     songContainer = songContainer,
                     onSectionClick = onSectionClick,
+                    onDownloadSongsClick = onDownloadSongsClick,
                     onVideoSectionClick = onVideoSectionClick,
                     onPlayItem = onPlayItem,
                     isSongLiked = isSongLiked,
@@ -779,6 +788,7 @@ private fun LazyListScope.renderArtistSections(
     songContainer: @Composable (SongItem, @Composable () -> Unit) -> Unit,
     onSectionClick: ((String, String?, String) -> Unit)?,
     onVideoSectionClick: ((String, String?, String) -> Unit)? = onSectionClick,
+    onDownloadSongsClick: ((List<SongItem>) -> Unit)? = null,
     onPlayItem: ((YTItem) -> Unit)?,
     isSongLiked: ((String) -> Boolean)? = null,
     onLikeSong: ((SongItem) -> Unit)? = null,
@@ -814,6 +824,11 @@ private fun LazyListScope.renderArtistSections(
                                     null
                                 },
                             isWide = isWide || isMedium,
+                            downloadLabel = stringResource(Res.string.artist_download_all),
+                            onDownloadClick =
+                                onDownloadSongsClick
+                                    ?.takeIf { title == topTracksSection }
+                                    ?.let { download -> { download(items.filterIsInstance<SongItem>()) } },
                         )
                         Spacer(Modifier.height(10.dp))
 
@@ -865,6 +880,7 @@ private fun ArtistHeader(
     subscribeSuccessCount: Int,
     showSubscribe: Boolean,
     onMenuClick: (() -> Unit)?,
+    onDownloadAllClick: (() -> Unit)? = null,
     onTitleBottom: (Float) -> Unit,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
@@ -895,6 +911,7 @@ private fun ArtistHeader(
                 onSubscribeClick = onSubscribeClick,
                 onUnblockClick = onUnblockClick,
                 onMenuClick = onMenuClick.takeUnless { actionSize == ArtistActionSize.Compact },
+                onDownloadAllClick = onDownloadAllClick,
                 onTitleBottom = onTitleBottom,
                 modifier = Modifier.padding(horizontal = if (isWide) 32.dp else 20.dp, vertical = if (isWide) 24.dp else 16.dp),
             )
@@ -1030,6 +1047,7 @@ private fun ArtistHeaderDetails(
     onSubscribeClick: () -> Unit,
     onUnblockClick: () -> Unit,
     onMenuClick: (() -> Unit)?,
+    onDownloadAllClick: (() -> Unit)? = null,
     onTitleBottom: (Float) -> Unit,
     modifier: Modifier,
 ) {
@@ -1091,6 +1109,7 @@ private fun ArtistHeaderDetails(
             onSubscribeClick = onSubscribeClick,
             onUnblockClick = onUnblockClick,
             onMenuClick = onMenuClick,
+            onDownloadAllClick = onDownloadAllClick,
         )
     }
 }
@@ -1113,6 +1132,7 @@ private fun ArtistActionRow(
     onSubscribeClick: () -> Unit,
     onUnblockClick: () -> Unit,
     onMenuClick: (() -> Unit)?,
+    onDownloadAllClick: (() -> Unit)? = null,
 ) {
     val compact = size == ArtistActionSize.Compact
     val rowHeight = 48.dp
@@ -1263,6 +1283,19 @@ private fun ArtistActionRow(
                             },
                         )
                     }
+                }
+            }
+            if (!isPlaceholder && onDownloadAllClick != null) {
+                FilledTonalIconButton(
+                    onClick = onDownloadAllClick,
+                    modifier = Modifier.size(rowHeight),
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        MetrolistIcons.Outlined.Download,
+                        stringResource(Res.string.artist_download_all),
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
             }
             if (!compact && onMenuClick != null) {
