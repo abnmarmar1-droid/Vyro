@@ -1,17 +1,18 @@
 package com.metrolist.android.utils
 
 import android.app.Application
+import com.metrolist.shared.playback.PlaybackClientStats
 import com.metrolist.shared.settings.Settings
 
-/** Debug builds also keep diagnostics local and do not collect remote-reporting consent. */
 object SentryManager {
-    fun initialize(application: Application) {
-        Settings.shared.sentryEnabled = false
+    fun initialize(application: Application) = Unit
+
+    // Keeps the launch counter and stored counts bounded; debug builds never send them.
+    suspend fun reportPlaybackClientStats() {
+        PlaybackClientStats.takeReportOnLaunch()
     }
 
-    suspend fun reportPlaybackClientStats() = Unit
-
     fun setEnabled(enabled: Boolean) {
-        Settings.shared.sentryEnabled = false
+        Settings.shared.sentryEnabled = enabled
     }
 }

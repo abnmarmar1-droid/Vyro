@@ -2,37 +2,43 @@ package com.metrolist.android.playback
 
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.PlaybackErrorContext
-import com.metrolist.shared.youtube.playback.PlaybackEventKind
-import com.metrolist.shared.youtube.playback.PlaybackEventLog
+import com.metrolist.shared.playback.SentryPlaybackErrorReporter
+import com.metrolist.shared.utils.isCrashReportingAvailable
 import com.metrolist.shared.youtube.playback.PlaybackResource
 
-/** Stores playback failures in the local diagnostic log; nothing is uploaded. */
 internal object PlaybackErrorReporter {
+    private var lastPlaybackBreadcrumbKey: String? = null
+
     fun setActivePlayback(
         song: SongItem,
         resource: PlaybackResource,
-    ) = Unit
+    ) {
+        if (!isCrashReportingAvailable()) return
+        val breadcrumbKey = "${song.id}:${resource.clientName}:${resource.profileId}:${resource.itag}"
+        val recordBreadcrumb = lastPlaybackBreadcrumbKey != breadcrumbKey
+        lastPlaybackBreadcrumbKey = breadcrumbKey
+        SentryPlaybackErrorReporter.setActivePlayback(song, resource, recordBreadcrumb)
+    }
 
-    fun clearActivePlayback() = Unit
+    fun clearActivePlayback() {
+        lastPlaybackBreadcrumbKey = null
+        if (!isCrashReportingAvailable()) return
+        SentryPlaybackErrorReporter.clearActivePlayback()
+    }
 
     fun report(
         error: Throwable,
         context: PlaybackErrorContext,
     ) {
-        PlaybackEventLog.error(
-            kind = PlaybackEventKind.PLAYER,
-            message = "Playback failed during ${context.stage}.",
-            videoId = context.videoId ?: context.song?.id,
-            clientName = context.clientName,
-            profileId = context.profileId,
-            details =
+        if (!isCrashReportingAvailable()) return
+        SentryPlaybackErrorReporter.report(
+            error,
+            context,
+            tags =
                 buildMap {
-                    context.sourceName?.let { put("source", it) }
-                    context.code?.let { put("code", it) }
-                    context.recovered?.let { put("recovered", it.toString()) }
-                    context.retryCount?.let { put("retry_count", it.toString()) }
+                    context.sourceName?.let { put("playback.source", it) }
+                    context.retryCount?.let { put("playback.retry_count", it.toString()) }
                 },
-            error = error,
         )
     }
 }
