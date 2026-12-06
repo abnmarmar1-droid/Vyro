@@ -879,16 +879,15 @@ internal fun downloadCompletionSummary(queue: List<DownloadRequest>): Pair<Int, 
 internal fun downloadProgressPercent(queue: List<DownloadRequest>): Int? {
     if (queue.none { it.state.isRunnable }) return null
     val batch = queue.filter { it.state.isRunnable || it.state == DownloadQueueState.COMPLETED }
-    val done =
-        batch.sumOf { request ->
-            when {
-                request.state == DownloadQueueState.COMPLETED -> 1.0
-                request.state == DownloadQueueState.RUNNING && (request.totalBytes ?: 0L) > 0L ->
-                    (request.downloadedBytes.toDouble() / request.totalBytes!!).coerceIn(0.0, 1.0)
-                else -> 0.0
-            }
-        }
+    val done = batch.sumOf { request -> requestProgress(request) }
     return (done * 100 / batch.size).toInt().coerceIn(0, 99)
+}
+
+private fun requestProgress(request: DownloadRequest): Double {
+    if (request.state == DownloadQueueState.COMPLETED) return 1.0
+    val total = request.totalBytes ?: return 0.0
+    if (request.state != DownloadQueueState.RUNNING || total <= 0L) return 0.0
+    return (request.downloadedBytes.toDouble() / total).coerceIn(0.0, 1.0)
 }
 
 internal enum class DownloadFailureCode { STORAGE_FULL, STORAGE_ACCESS, NETWORK, INCOMPLETE, OTHER }
