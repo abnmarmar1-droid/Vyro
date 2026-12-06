@@ -166,8 +166,6 @@ fun rememberMetrolistSettingsRegistry(
                             Res.string.brand_discord,
                             Res.string.brand_telegram,
                             Res.string.credits_license_name,
-                            Res.string.sponsor_developer,
-                            Res.string.open_website,
                         )
                     }
 
