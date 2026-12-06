@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,7 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.metrolist.android.playback.SongDownloadManager
+import com.metrolist.android.playback.downloadProgressPercent
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.listen_together
@@ -63,6 +67,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.milliseconds
 
 val Screen.labelRes: StringResource?
@@ -127,7 +132,10 @@ fun MetrolistNavigationScaffold(
     val useDesktopUi = LocalUseDesktopUi.current
     val isTv = LocalIsTv.current
     val useFloatingNavigation = floatingNavigation && !useDesktopUi && !isTv
-    val screens =
+    val downloadManager: SongDownloadManager = koinInject()
+    val downloadQueue by downloadManager.requests.collectAsState()
+    val downloadProgress = downloadProgressPercent(downloadQueue)
+    val baseScreens =
         if (useDesktopUi) {
             (visibleSidebarScreens(Settings.shared.sidebarNavItems) + Screen.Search + Screen.Settings).distinct()
         } else if (useFloatingNavigation) {
@@ -135,12 +143,29 @@ fun MetrolistNavigationScaffold(
         } else {
             visibleNavigationItems()
         }
+    // While songs download, a Downloads tab with the overall progress sits next to Library and opens the queue.
+    val screens =
+        if (downloadProgress != null && !useDesktopUi && Screen.EasterEgg !in baseScreens) {
+            val libraryIndex = baseScreens.indexOf(Screen.Library)
+            baseScreens.toMutableList().apply { add(if (libraryIndex >= 0) libraryIndex + 1 else size, Screen.Downloads) }
+        } else {
+            baseScreens
+        }
     val layoutDirection = LocalLayoutDirection.current
     val selectedScreen =
         (navigationState.currentRoute.takeIf { it in screens } ?: navigationState.topLevelRoute)
             .takeIf { it in screens } ?: screens.first()
     val items =
         screens.mapNotNull { screen ->
+            if (screen == Screen.Downloads) {
+                return@mapNotNull AdaptiveNavigationItem(
+                    key = screen,
+                    label = stringResource(Res.string.downloads),
+                    icon = MetrolistIcons.Outlined.Download,
+                    selectedIcon = MetrolistIcons.Filled.Download,
+                    badge = downloadProgress?.let { "$it%" },
+                )
+            }
             val label = screen.labelRes?.let { stringResource(it) } ?: return@mapNotNull null
             val icon = screen.icon ?: screen.iconFilled ?: return@mapNotNull null
             AdaptiveNavigationItem(
