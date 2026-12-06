@@ -10,7 +10,9 @@ Android legacy migration recovery can preserve the unreadable original under `fi
 
 Crash storage is independent of Room and settings. Android uses `files/crashes`, desktop uses the XDG data directory's `metrolist/crashes`, and iOS uses Application Support's `metrolist/crashes`.
 
-Reports record timestamp, app version, platform/device and stack trace. The store keeps the newest 50 and limits stack traces to 256 KiB of characters. It redacts credentials, authorization headers, cookie tails and signed URL queries before atomic publication. Invalid records are ignored. Files stay private until explicit sharing or upload.
+Reports record timestamp, app version, platform/device and stack trace. Since stage 04 they also record the exception type, its message, the deepest root cause, the failing thread and, on Android, minimal device facts (OS version/API, manufacturer and model, primary ABI, process label, heap use, build type). No device identifiers, accounts, installed-app lists or other apps' data are collected. New fields have defaults, so reports from older builds still load.
+
+The store keeps the newest 50 and limits stack traces to 256 KiB of characters. It redacts credentials, authorization headers, cookie tails, e-mail addresses and signed URL queries before atomic publication. Unreadable, truncated or oversized records are ignored and removed on the next save; a damaged pending marker is dropped instead of blocking startup, and acknowledging or listing reports never throws. Files stay private until the user explicitly shares or uploads a report; sharing and uploading each ask for confirmation first.
 
 Crash UI and export labels use base English resources so maintainers can read reports across locales. Keep the [non-translatable crash keys](strings.md#translation-mechanics) separate from generic translated actions.
 
@@ -21,6 +23,8 @@ Crash screens ask users to share the report link or log instead of a screenshot.
 `App.attachBaseContext` installs handling before locale and startup. A pending fatal report bypasses normal initialization. Startup failures save the first report, stop remaining setup and cancel waiting database readers.
 
 The launcher waits for focus and opens private `CrashActivity` in `:crash`. Recovery acknowledges the report before rendering and terminates the damaged main process. The separate public logs entry forwards no caller extras. Recovery avoids ordinary application initialization and can check/install updates independently.
+
+If the process crashes three times within 60 seconds (for example a sticky service that Android restarts), the crash screen stops opening automatically. The report stays pending and is shown the next time the user opens VYRO. If the Compose crash screen itself fails, the next launch of it uses a plain Android-views screen that can still show, copy and restart.
 
 Background uncaught failures may be unable to open an activity immediately. The next launcher start handles the pending report. The recovery process does not install another recovery handler.
 
