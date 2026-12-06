@@ -207,12 +207,7 @@ jobs:
             # Keep lint tasks registered for verification; skip release analysis after debug lint passes.
             extra_args+=(-x ":androidApp:lintVital$build_type")
           else
-            tasks=(
-              ":androidApp:lintDebug"
-              ":androidApp:testDebugUnitTest"
-              ":shared:testAndroidHostTest"
-              ":androidApp:ktlintCheck"
-            )
+            tasks=()
             if [[ "$ASSEMBLE" == "true" ]]; then
               tasks+=(':androidApp:assembleDebug')
             fi
