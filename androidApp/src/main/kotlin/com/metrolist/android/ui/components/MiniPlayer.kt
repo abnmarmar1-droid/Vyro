@@ -658,7 +658,9 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val backgroundColor =
+        if (useSolidBlackMiniPlayer) Color.Black
+        else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.90f)
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = 0.7f)
@@ -745,9 +747,9 @@ internal fun MiniPlayerCard(
         color = backgroundColor,
         border =
             if (isModern) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.38f))
             } else {
-                null
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
             },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {

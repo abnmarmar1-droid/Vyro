@@ -7,7 +7,14 @@
 
 package com.metrolist.android.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Typeface
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -93,7 +100,15 @@ import com.metrolist.android.utils.CrashLogUploader
 import com.metrolist.android.utils.CrashPaste
 import com.metrolist.android.utils.redactCrashLog
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.crash.CrashReport
+import com.metrolist.shared.generated.resources.crash_cancel
 import com.metrolist.shared.generated.resources.crash_close
+import com.metrolist.shared.generated.resources.crash_consent_continue
+import com.metrolist.shared.generated.resources.crash_consent_share
+import com.metrolist.shared.generated.resources.crash_consent_title
+import com.metrolist.shared.generated.resources.crash_consent_upload
+import com.metrolist.shared.generated.resources.crash_details
+import com.metrolist.shared.generated.resources.crash_summary
 import com.metrolist.shared.generated.resources.crash_copy_logs
 import com.metrolist.shared.generated.resources.crash_description
 import com.metrolist.shared.generated.resources.crash_logs
@@ -147,14 +162,17 @@ class CrashActivity : ComponentActivity() {
     private val incomingUpdateActionState = mutableStateOf(false)
     private val incomingInstallErrorState = mutableStateOf<Pair<String, String?>?>(null)
 
-    private val crashLog by lazy {
-        CrashHandler
-            .store(this)
-            .list()
-            .firstOrNull { it.id == intent.getStringExtra(CrashHandler.EXTRA_CRASH_ID) }
-            ?.text
-            ?: getString(R.string.crash_no_log)
+    private val crashReport by lazy {
+        runCatching {
+            val reports = CrashHandler.store(this).list()
+            val requested = intent.getStringExtra(CrashHandler.EXTRA_CRASH_ID)
+            reports.firstOrNull { it.id == requested } ?: reports.firstOrNull()
+        }.getOrNull()
     }
+    private val crashLog by lazy {
+        crashReport?.text ?: getString(R.string.crash_no_log)
+    }
+    private val useSafeScreen by lazy { CrashHandler.consumeCrashScreenFailure(this) }
     private val crashViewModel: CrashViewModel by viewModels {
         CrashViewModel.Factory(crashLog)
     }
@@ -162,10 +180,15 @@ class CrashActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIncomingUpdateIntent(intent)
-        intent.getStringExtra(CrashHandler.EXTRA_CRASH_ID)?.let { CrashHandler.store(this).acknowledge(it) }
+        // Acknowledge first so a failure while rendering can never re-open this screen in a loop.
+        runCatching { intent.getStringExtra(CrashHandler.EXTRA_CRASH_ID)?.let { CrashHandler.store(this).acknowledge(it) } }
         val failedProcess = intent.getIntExtra(CrashHandler.EXTRA_FAILED_PROCESS, 0)
         intent.removeExtra(CrashHandler.EXTRA_FAILED_PROCESS)
         if (failedProcess > 0 && failedProcess != Process.myPid()) Process.killProcess(failedProcess)
+        if (useSafeScreen) {
+            showSafeScreen()
+            return
+        }
         WindowCompat.enableEdgeToEdge(window)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = true
@@ -261,8 +284,36 @@ class CrashActivity : ComponentActivity() {
                     } else if (showUpdate) {
                         UpdateDetailsScreen(onNavigateBack = { showUpdate = false }, crashRecovery = true)
                     } else {
+                        var confirm by remember { mutableStateOf<CrashConsent?>(null) }
+                        confirm?.let { action ->
+                            AlertDialog(
+                                onDismissRequest = { confirm = null },
+                                title = { Text(stringResource(Res.string.crash_consent_title)) },
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (action == CrashConsent.Upload) {
+                                                Res.string.crash_consent_upload
+                                            } else {
+                                                Res.string.crash_consent_share
+                                            },
+                                        ),
+                                    )
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        confirm = null
+                                        if (action == CrashConsent.Upload) crashViewModel.upload() else shareCrashLog(redactCrashLog(crashLog))
+                                    }) { Text(stringResource(Res.string.crash_consent_continue)) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { confirm = null }) { Text(stringResource(Res.string.crash_cancel)) }
+                                },
+                            )
+                        }
                         CrashScreen(
                             crashLog = crashLog,
+                            summary = crashReport?.let { crashSummary(it) }.orEmpty(),
                             uploadState = crashViewModel.uploadState,
                             onClose = { finishAffinity() },
                             onRestart = {
@@ -277,22 +328,68 @@ class CrashActivity : ComponentActivity() {
                             onCopy = { scope.launch { clipboard.setText(crashLog) } },
                             onLogs = { showLogs = true },
                             onUpdate = { showUpdate = true },
-                            onRetryUpload = crashViewModel::upload,
+                            onRetryUpload = { confirm = CrashConsent.Upload },
                             onShare = { paste ->
-                                shareCrashLog(
-                                    crashLogWithPaste(
-                                        crashLog,
-                                        paste,
-                                        getString(R.string.crash_paste_id, paste?.id.orEmpty()),
-                                        getString(R.string.crash_paste_url, paste?.url.orEmpty()),
-                                    ),
-                                )
+                                if (paste == null) {
+                                    confirm = CrashConsent.Share
+                                } else {
+                                    // The paste already exists, so sharing its link needs no second upload.
+                                    shareCrashLog(
+                                        crashLogWithPaste(
+                                            crashLog,
+                                            paste,
+                                            getString(R.string.crash_paste_id, paste.id),
+                                            getString(R.string.crash_paste_url, paste.url),
+                                        ),
+                                    )
+                                }
                             },
                         )
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Plain Android-views report screen used after the Compose screen failed once. It needs no theme,
+     * resources beyond text, or Compose, so it can still show the report and restart VYRO.
+     */
+    private fun showSafeScreen() {
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        val text =
+            TextView(this).apply {
+                setPadding(padding, padding, padding, padding)
+                setTextIsSelectable(true)
+                typeface = Typeface.MONOSPACE
+                textSize = 12f
+                this.text = "VYRO ran into a problem.\n\n${crashLog.take(CRASH_DISPLAY_LIMIT)}"
+            }
+        val restart =
+            Button(this).apply {
+                this.text = getString(R.string.crash_restart)
+                setOnClickListener {
+                    startActivity(Intent(this@CrashActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                    finishAffinity()
+                }
+            }
+        val copy =
+            Button(this).apply {
+                this.text = getString(R.string.crash_copy_logs)
+                setOnClickListener {
+                    runCatching {
+                        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("VYRO crash report", crashLog))
+                    }
+                }
+            }
+        val root =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(ScrollView(this@CrashActivity).apply { addView(text) }, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(copy)
+                addView(restart)
+            }
+        setContentView(root)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -318,8 +415,10 @@ class CrashActivity : ComponentActivity() {
     private fun shareCrashLog(crashLog: String) {
         try {
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val fileName = "metrolist_crash_$timestamp.txt"
+            val fileName = "vyro_crash_$timestamp.txt"
             val crashDir = File(cacheDir, "crashes").apply { mkdirs() }
+            // Only the report being shared should stay in the cache.
+            crashDir.listFiles()?.forEach { it.delete() }
             val crashFile = File(crashDir, fileName)
             crashFile.writeText(crashLog)
 
@@ -356,6 +455,7 @@ class CrashActivity : ComponentActivity() {
 @Composable
 private fun CrashScreen(
     crashLog: String,
+    summary: String,
     uploadState: CrashUploadState,
     onClose: () -> Unit,
     onRestart: () -> Unit,
@@ -429,7 +529,33 @@ private fun CrashScreen(
 
             CrashScreenshotHintText()
 
+            if (summary.isNotBlank()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(Res.string.crash_summary),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = summary, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(Res.string.crash_details),
+                style = MaterialTheme.typography.titleSmall,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             val labels =
                 listOf(
@@ -488,7 +614,7 @@ private fun CrashScreen(
                         .padding(16.dp),
             ) {
                 Text(
-                    text = crashLogWithPaste(crashLog, paste, pasteIdLine, pasteUrlLine),
+                    text = crashLogWithPaste(crashLog, paste, pasteIdLine, pasteUrlLine).take(CRASH_DISPLAY_LIMIT),
                     style =
                         MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
@@ -562,6 +688,19 @@ private fun CrashUploadStatus(
         }
     }
 }
+
+private const val CRASH_DISPLAY_LIMIT = 40_000
+
+private enum class CrashConsent { Share, Upload }
+
+private fun crashSummary(report: CrashReport): String =
+    buildString {
+        appendLine(report.summary)
+        if (report.rootCause.isNotBlank()) appendLine("Cause: ${report.rootCause}")
+        appendLine("VYRO ${report.version}")
+        report.device.firstOrNull { it.startsWith("Android:") }?.let(::appendLine)
+        report.device.firstOrNull { it.startsWith("Device:") }?.let(::appendLine)
+    }.trim()
 
 internal fun crashLogWithPaste(
     crashLog: String,

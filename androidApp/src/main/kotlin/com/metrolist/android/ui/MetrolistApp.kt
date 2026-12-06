@@ -492,7 +492,7 @@ fun MetrolistApp(
             onRejectPairing = AndroidDeviceConnect.manager::rejectPairing,
         )
         val initialStartRoute = remember { resolveAndPersistStartupScreen() }
-        val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg) }
+        val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.Downloads, Screen.EasterEgg) }
         val navigationState =
             key(navigationSaveKey) {
                 rememberNavigationState(
@@ -678,6 +678,7 @@ fun MetrolistApp(
             }
         }
 
+
         PopupContent(updatePrompt) { release ->
             AlertDialog(
                 onDismissRequest = { updatePrompt = null },
@@ -831,9 +832,11 @@ fun MetrolistApp(
         val captionHeight = WindowInsets.captionBar.getTop(LocalDensity.current)
         val statusBarHeight = WindowInsets.statusBars.getTop(LocalDensity.current)
         val hasDesktopCaption = shouldUseDesktopCaption(Build.VERSION.SDK_INT, captionHeight, useDesktopLayout, statusBarHeight)
+        val topAppBarScrollBehavior = appBarScrollBehavior()
         val shouldShowNavigationBar =
             (useDesktopUi || currentRoute in topLevelRoutes) &&
-                !(currentRoute == Screen.Search && searchResultsVisible)
+                !(currentRoute == Screen.Search && searchResultsVisible) &&
+                (!adaptiveLayout.navigationSuiteType.isNavigationBar || topAppBarScrollBehavior.state.contentOffset >= -24f)
         val usesDirectionalNavigation = isAndroidTv || isAutomotive
         val navigationSuiteType = adaptiveLayout.navigationSuiteType
         val useNavigationRail = !navigationSuiteType.isNavigationBar
@@ -852,7 +855,6 @@ fun MetrolistApp(
             navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens
 
         val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
-        val topAppBarScrollBehavior = appBarScrollBehavior()
         val selectedRailFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
 
@@ -864,6 +866,7 @@ fun MetrolistApp(
         }
 
         LaunchedEffect(navigationState.topLevelRoute, currentRoute) {
+            topAppBarScrollBehavior.state.contentOffset = 0f
             if (currentRoute in topLevelScreens || currentRoute == Screen.Search) {
                 topAppBarScrollBehavior.state.resetHeightOffset()
             }

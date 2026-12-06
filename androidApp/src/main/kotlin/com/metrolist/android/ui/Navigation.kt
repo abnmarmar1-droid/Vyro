@@ -145,7 +145,7 @@ fun MetrolistNavigationScaffold(
         }
     // While songs download, a Downloads tab with the overall progress sits next to Library and opens the queue.
     val screens =
-        if (downloadProgress != null && !useDesktopUi && Screen.EasterEgg !in baseScreens) {
+        if (downloadProgress != null && Screen.Downloads !in baseScreens && !useDesktopUi && Screen.EasterEgg !in baseScreens) {
             val libraryIndex = baseScreens.indexOf(Screen.Library)
             baseScreens.toMutableList().apply { add(if (libraryIndex >= 0) libraryIndex + 1 else size, Screen.Downloads) }
         } else {
@@ -231,7 +231,8 @@ fun MetrolistNavigationScaffold(
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
-        floatingSeparateKey = Screen.Search.takeIf { it in screens },
+        // Keep all four primary destinations in one RTL-aware glass bar.
+        floatingSeparateKey = null,
         navigationSuiteType = navigationSuiteType,
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
@@ -276,12 +277,9 @@ fun MetrolistNavigationScaffold(
 }
 
 private fun floatingNavigationItems(): List<Screen> =
-    buildList {
-        if (Settings.shared.showBottomNavHome) add(Screen.Home)
-        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
-        if (Settings.shared.showBottomNavSearch) add(Screen.Search)
-        if (isEmpty()) add(Screen.EasterEgg)
-    }
+    // Row follows the current layout direction: in RTL Home is rightmost and
+    // Library is leftmost. Downloads is a real existing destination, not a placeholder.
+    listOf(Screen.Home, Screen.Search, Screen.Downloads, Screen.Library)
 
 private fun visibleNavigationItems(): List<Screen> =
     buildList {
